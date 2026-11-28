@@ -9,6 +9,7 @@
  *   layout: full | compact | expandable                    # optional, default full
  *   humidity_automation: automation.x                      # optional, see _mode()
  *   display_lock_automation: automation.y                  # optional, Auto Lock tile
+ *   resume_automation: automation.z                        # optional, Dry Mode settings
  *
  * The other entities (mist level, filter, timer, drying ...) are found on the
  * same device by their translation key, so renamed entity ids keep working.
@@ -17,7 +18,7 @@
  * Served by the VeSync Extended integration; no separate install needed.
  */
 
-const CARD_VERSION = "1.6.0";
+const CARD_VERSION = "1.7.0";
 
 // card config key -> [domain, translation_key]
 const SIBLINGS = {
@@ -174,6 +175,7 @@ class VeSyncHumidifierCard extends HTMLElement {
     ids.target_humidity_entity = cfg.target_humidity_entity;
     ids.humidity_automation = cfg.humidity_automation;
     ids.display_lock_automation = cfg.display_lock_automation;
+    ids.resume_automation = cfg.resume_automation;
     return ids;
   }
 
@@ -315,6 +317,9 @@ class VeSyncHumidifierCard extends HTMLElement {
         break;
       case "auto-lock":
         this._setAutoLock(!this._isOn("display_lock_automation"));
+        break;
+      case "automation-toggle":
+        this._call("automation", this._isOn(v) ? "turn_off" : "turn_on", { entity_id: ids[v] });
         break;
       case "more-info":
         this.dispatchEvent(
@@ -500,7 +505,10 @@ class VeSyncHumidifierCard extends HTMLElement {
     // Alerts
     const alerts = [];
     if (tankOff) alerts.push(["mdi:cup-off-outline", "Water tank removed"]);
-    else if (lowWater) alerts.push(["mdi:water-alert", "Out of water. Refill the tank"]);
+    else if (lowWater) {
+      const resume = this._isOn("resume_automation") ? "; it turns back on after" : "";
+      alerts.push(["mdi:water-alert", `Out of water. Refill the tank${resume}`]);
+    }
 
     // Adjust row: mist level (manual / sleep) and the target
     let adjust = "";
@@ -593,8 +601,12 @@ class VeSyncHumidifierCard extends HTMLElement {
         </button>`);
     }
     let drySettings = "";
-    if (this._ids.dry_power_off_entity || this._ids.dry_water_shortage_entity) {
-      const n = ["dry_power_off_entity", "dry_water_shortage_entity"].filter((k) =>
+    if (
+      this._ids.dry_power_off_entity ||
+      this._ids.dry_water_shortage_entity ||
+      this._ids.resume_automation
+    ) {
+      const n = ["dry_power_off_entity", "dry_water_shortage_entity", "resume_automation"].filter((k) =>
         this._isOn(k),
       ).length;
       drySettings = `
@@ -794,12 +806,12 @@ class VeSyncHumidifierCard extends HTMLElement {
           <button class="primary" data-action="timer-start" ${total ? "" : "disabled"}>${running ? "Change" : "Start"}</button>
         </div>`;
     } else if (this._dialog === "dry") {
-      const row = (key, label, sub) => {
+      const row = (key, label, sub, action = "toggle") => {
         const st = this._state(key);
         if (!st) return "";
         const on = st.state === "on";
         return `
-          <button class="setting" data-action="toggle" data-value="${key}">
+          <button class="setting" data-action="${action}" data-value="${key}">
             <span><b>${label}</b><small>${sub}</small></span>
             <span class="switch ${on ? "on" : ""}"><span></span></span>
           </button>`;
@@ -810,6 +822,7 @@ class VeSyncHumidifierCard extends HTMLElement {
         ${dryLevel}
         ${row("dry_power_off_entity", "Dry Mode: Power Off", "Dry the wick after turning off")}
         ${row("dry_water_shortage_entity", "Dry Mode: Water Shortage", "Dry the wick when the tank runs out")}
+        ${row("resume_automation", "Resume after refill", "Turn back on, in the same mode, once the tank is back", "automation-toggle")}
         <div class="dialog-actions"><button class="primary" data-action="close">Done</button></div>`;
     }
     return `<div class="scrim" data-action="close"><div class="dialog">${body}</div></div>`;
@@ -843,6 +856,8 @@ const EDITOR_LABELS = {
   target_humidity_entity: "Target humidity helper (optional)",
   humidity_automation:
     "Average mode automation (optional: adds an Average button that runs Manual with this automation on)",
+  resume_automation:
+    "Resume after refill automation (optional: adds a switch for it in Dry Mode settings)",
   display_lock_automation:
     "Auto lock automation (optional: adds an Auto Lock tile that turns this automation on or off)",
   temperature_entity: "Temperature (optional)",
@@ -875,6 +890,10 @@ const EDITOR_SCHEMA = [
   },
   {
     name: "display_lock_automation",
+    selector: { entity: { domain: "automation" } },
+  },
+  {
+    name: "resume_automation",
     selector: { entity: { domain: "automation" } },
   },
   {

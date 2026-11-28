@@ -81,7 +81,7 @@ humidifier's device by translation key. Config: `entity` (required),
 `target_humidity_entity`, `humidity_entity` (the ring reading), `name`,
 `layout` (`full`, `compact`, or `expandable`: compact with a chevron to open
 the full card; the open state isn't saved), `humidity_automation`,
-`display_lock_automation`, and overrides such as `filter_entity`. It has a visual editor (`ha-form`). It uses
+`display_lock_automation`, `resume_automation`, and overrides such as `filter_entity`. It has a visual editor (`ha-form`). It uses
 the theme's card background and text colours (the owner didn't want the app's
 blue background). The owner's Home view uses it with
 `input_number.target_humidity` and `sensor.average_humidity`.
@@ -103,6 +103,19 @@ a refill and power-on. The owner's automation
 on immediately when it reads off, when the humidifier turns on, and when
 low water clears. The last two re-send the lock even if the cloud still says
 locked, because the cloud lags.
+
+`resume_automation` adds a **Resume after refill** switch to the Dry Mode
+settings dialog, which turns that automation on or off, and the out-of-water
+alert then says the unit will turn back on. Seen on 2026-11-26: out of
+water → dries (`dry`) → switches itself off. After a refill and power-on it
+came back in its old mode and mist level with the Average automation still
+on, so resuming only needs `humidifier.turn_on`. The owner's
+`automation.humidifier_resume_after_refill` sets
+`input_boolean.humidifier_resume_pending` when low water turns on while
+running. Once the tank is put back (`water_tank_lifted` on → off, or low
+water clears) and the unit is off, it turns the unit on. Turning it on by
+hand clears the flag. The cloud reports the tank being lifted even while the
+unit is off.
 
 ## Running tests
 
