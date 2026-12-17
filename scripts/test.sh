@@ -64,7 +64,8 @@ if [ -z "$SOURCE_TYPE" ]; then
   STAGE="$ROOT/.ha-core.new.$$"
   rm -rf "$STAGE"
   mkdir -p "$STAGE"
-  trap 'rm -rf "$STAGE"' EXIT
+  # Also drop the download venv on failure; it is only removed inline on success.
+  trap 'rm -rf "$STAGE" ${DLDIR:+"$DLDIR"}' EXIT
   if [ "$HA_SOURCE" != pypi ]; then
     echo "Checking out Home Assistant $HA_VERSION into .ha-core ..."
     clone_rc=0
