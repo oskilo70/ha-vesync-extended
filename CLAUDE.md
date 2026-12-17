@@ -41,11 +41,14 @@ only get small hooks:
 - `__init__.py`: one `await async_register_card(hass)` line in `async_setup`.
 - `services.py`: one `async_setup_send_command(hass)` line. The
   `vesync.send_command` developer action (device, method, data) sends any
-  bypass V2 command and returns the reply plus the status read right after.
-  It exists to work out unknown commands through HA. It is registered with
-  `async_register_admin_service`, so a non-admin caller gets `Unauthorized`,
-  and its reply leaves out the cloud's inner `result`, which can carry
-  account credentials.
+  bypass V2 command and reports the command sent, the cloud's `code` and
+  `msg`, the device's `device_code`, and `status`: the Superior 6000S status
+  dict read back after the command, `null` for any other device or when the
+  status read fails. A failed read-back is logged as a warning rather than
+  raised, so the action still answers. It exists to work out unknown commands
+  through HA. It is registered with `async_register_admin_service`, so a
+  non-admin caller gets `Unauthorized`, and its reply leaves out the cloud's
+  inner `result`, which can carry account credentials.
 - `binary_sensor.py`: the `auto_stop_target_reached` description (all
   humidifiers, not just the 6000S).
 - `humidifier.py`: device mode `manual` maps to HA mode `manual` (core maps it

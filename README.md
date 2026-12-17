@@ -62,13 +62,27 @@ settings for an automation that turns the unit back on after a refill).
 
 ### Developer action
 
-`vesync.send_command` (device, method, data) sends any bypass V2 command and
-returns the status read right after; it's for working out commands the
-integration doesn't know yet. It needs an administrator, since Home Assistant
-refuses anyone else on a developer action registered this way with
-`Unauthorized`. The reply carries the command you sent, the reply's `code`
-and `msg`, and that status read afterwards, but not the cloud's inner
-result, which can carry account credentials.
+`vesync.send_command` (device, method, data) sends any bypass V2 command to a
+loaded VeSync device, including commands that have no entity in this
+integration, so a wrong `method` or `data` can leave the device in a state
+Home Assistant doesn't show. It's for working out commands the integration
+doesn't know yet.
+
+It needs an administrator: Home Assistant refuses anyone else with
+`Unauthorized`. Calls that carry no user, such as internal calls, aren't
+checked.
+
+The reply holds the `method` and `data` sent, the cloud's `code` and `msg`,
+and the `device_code`, which is `null` when the cloud's `result` has no `code`
+and missing when that reply carries no `result`. `status` is the Superior
+6000S status dict read back after the command, for a Superior 6000S only:
+`null` for any other device, and `null` on a 6000S when the read-back fails,
+which is logged as a warning and the action still answers. The cloud's inner
+`result` is left out, because it can carry account credentials.
+
+Registered with `supports_response=SupportsResponse.ONLY`, the action only
+answers: it returns the reply and changes nothing else about the device
+beyond the command it sends.
 
 ### Not included
 
