@@ -118,9 +118,10 @@ changes onto it. They are kept small to make that easy:
 
 ## Tests
 
-Run the tests by hand from a checkout with `scripts/test.sh`. It checks out
-Home Assistant core at the matching release, swaps in this integration and its
-tests, and runs ruff and `pytest tests/components/vesync`.
+Run the tests by hand from a checkout with `scripts/test.sh`. Nothing in the
+repo starts a job on a runner, so this is the only way the suite runs. It
+checks out Home Assistant core at the matching release, swaps in this
+integration and its tests, and runs ruff and `pytest tests/components/vesync`.
 
 When GitHub is unreachable it builds the same tree from the Home Assistant
 source on PyPI instead, which needs a `python3.14`, or a `python3` of 3.14.2 or
@@ -132,9 +133,6 @@ checkout in place, and `.ha-core` is git-ignored.
 scripts/test.sh            # first run builds the environment (~10 min)
 scripts/test.sh -k timer   # extra args go to pytest
 ```
-
-`.github/workflows/tests.yml` runs the same suite on GitHub's runners, where the
-clone always works.
 
 ## License
 
