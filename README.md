@@ -63,8 +63,12 @@ settings for an automation that turns the unit back on after a refill).
 ### Developer action
 
 `vesync.send_command` (device, method, data) sends any bypass V2 command and
-returns the reply plus the status read right after. It's for working out
-commands the integration doesn't know yet.
+returns the status read right after; it's for working out commands the
+integration doesn't know yet. It needs an administrator, since Home Assistant
+refuses anyone else on a developer action registered this way with
+`Unauthorized`. The reply carries the command you sent, the reply's `code`
+and `msg`, and that status read afterwards, but not the cloud's inner
+result, which can carry account credentials.
 
 ### Not included
 
