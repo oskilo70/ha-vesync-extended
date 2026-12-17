@@ -306,3 +306,6 @@ qdrant/snapshots/
 *.bak
 *.tmp
 *~
+
+# Home Assistant checkout built by scripts/test.sh (git clone or PyPI sdist)
+.ha-core*
