@@ -75,6 +75,16 @@ result, which can carry account credentials.
 The humidifier reports that it supports **humidity calibration**, but the API
 call to set it isn't known, so there's no calibration entity yet.
 
+## Requirements
+
+- Home Assistant **2026.11.0** or newer, the minimum declared in `hacs.json`;
+  tested on **2026.11.2**.
+- Python **3.14** or newer. Home Assistant 2026.11.0 requires it, and this
+  integration uses `except` syntax that older versions reject.
+
+`pyvesync` is pinned to the release the tests run against (`==3.5.1`). Moving
+to a newer one is a deliberate change, made only after the tests pass.
+
 ## Install with HACS
 
 1. In HACS, open the menu (⋮) → **Custom repositories**.
