@@ -62,13 +62,33 @@ settings for an automation that turns the unit back on after a refill).
 
 ### Developer action
 
-`vesync.send_command` (device, method, data) sends any bypass V2 command and
-returns the status read right after; it's for working out commands the
-integration doesn't know yet. It needs an administrator, since Home Assistant
-refuses anyone else on a developer action registered this way with
-`Unauthorized`. The reply carries the command you sent, the reply's `code`
-and `msg`, and that status read afterwards, but not the cloud's inner
-result, which can carry account credentials.
+`vesync.send_command` (device, method, data) sends any bypass V2 command to a
+loaded VeSync device, including commands that have no entity in this
+integration, so a wrong `method` or `data` can leave the device in a state
+Home Assistant doesn't show. It's for working out commands the integration
+doesn't know yet.
+
+It needs an administrator: Home Assistant refuses anyone else with
+`Unauthorized`. Calls that carry no user, such as internal calls, aren't
+checked.
+
+The reply holds the `method` and `data` sent, the cloud's `code` and `msg`,
+and the `device_code`, which is `null` when the cloud's `result` has no `code`
+and missing when that reply carries no `result`. `code` is `null` and `msg`
+missing when the cloud's reply isn't JSON.
+
+`status` is the Superior 6000S status dict read back after the command, for a
+Superior 6000S only: `null` for any other device, and `null` on a 6000S
+whenever the read-back fails. A failed read-back never stops the action from
+answering. An offline device or a device error code is handled by pyvesync,
+which records the reply and logs it itself (offline at debug), so nothing is
+raised. A rate-limit, authentication, server or HTTP error is raised, caught
+by the action and logged as a warning, and the action still answers. The
+cloud's inner `result` is left out, because it can carry account credentials.
+
+Registered with `supports_response=SupportsResponse.ONLY`, the action only
+answers: it returns the reply and changes nothing else about the device
+beyond the command it sends.
 
 ### Not included
 
@@ -132,6 +152,23 @@ checkout in place, and `.ha-core` is git-ignored.
 ```bash
 scripts/test.sh            # first run builds the environment (~10 min)
 scripts/test.sh -k timer   # extra args go to pytest
+```
+
+The repo also has its own root-level tests, which run without a Home
+Assistant checkout. `tests/test_readme.py` checks that the docs describe the
+`vesync.send_command` reply the way `superior6000s.py` builds it, and
+`tests/test_send_command.py` covers the status read-back. Both import
+`fakes.repo_root` from the Common_tools test-kit and run with plain
+`pytest tests/` from the repo root.
+
+The test-kit has to be on the path. The precheck puts it on `PYTHONPATH`
+itself, and `tests/conftest.py` looks in `$TEST_KIT`, then a `Common_tools`
+clone beside this repo, then `/opt/tools/test-kit`. With the kit reachable,
+by setting `TEST_KIT` or keeping a `Common_tools` clone beside the repo, a
+single test runs by hand from the repo root:
+
+```bash
+pytest -q tests/test_readme.py
 ```
 
 ## License
