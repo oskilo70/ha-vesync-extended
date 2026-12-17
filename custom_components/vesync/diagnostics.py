@@ -12,7 +12,7 @@ from homeassistant.helpers.device_registry import AnyDeviceEntry
 from .const import DOMAIN
 from .coordinator import VesyncConfigEntry
 
-KEYS_TO_REDACT = {"manager", "uuid", "mac_id"}
+KEYS_TO_REDACT = {"cid", "last_response", "mac_id", "manager", "uuid"}
 
 
 async def async_get_config_entry_diagnostics(

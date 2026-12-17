@@ -8,6 +8,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from syrupy.assertion import SnapshotAssertion
 from syrupy.matchers import path_type
 
+from homeassistant.components.diagnostics import REDACTED
 from homeassistant.components.vesync.const import DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -92,3 +93,58 @@ async def test_async_get_device_diagnostics__single_fan(
             regex=True,
         )
     )
+
+
+async def test_diagnostics_redacts_cid_and_last_response(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    config_entry: ConfigEntry,
+    config: ConfigType,
+    manager,
+    fan,
+    humidifier,
+) -> None:
+    """Test diagnostics for config entry redact cid and last_response."""
+    # On a real device last_response is the raw cloud reply, not a method.
+    fan.last_response = {"result": {"result": {"accountID": "ACC1", "token": "TOK1"}}}
+    humidifier.last_response = {
+        "result": {"result": {"accountID": "ACC2", "token": "TOK2"}}
+    }
+    manager._dev_list["fans"].append(fan)
+    manager._dev_list["humidifiers"].append(humidifier)
+
+    assert await async_setup_component(hass, DOMAIN, config)
+    await hass.async_block_till_done()
+
+    diag = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
+
+    for device in diag["devices"]:
+        assert device["cid"] == REDACTED
+        assert device["last_response"] == REDACTED
+
+    def collect_strings(value: object) -> set[str]:
+        """Collect every string in a diagnostics structure."""
+        strings: set[str] = set()
+        if isinstance(value, str):
+            strings.add(value)
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                strings |= collect_strings(key)
+                strings |= collect_strings(item)
+        elif isinstance(value, list):
+            for item in value:
+                strings |= collect_strings(item)
+        return strings
+
+    assert not collect_strings(diag) & {
+        "200s-humidifier",
+        "ACC1",
+        "TOK1",
+        "ACC2",
+        "TOK2",
+        "TESTACCOUNTID",
+    }
+    assert "ACC1" not in repr(diag)
+    assert "TOK1" not in repr(diag)
+    assert "ACC2" not in repr(diag)
+    assert "TOK2" not in repr(diag)

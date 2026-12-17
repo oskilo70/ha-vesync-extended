@@ -35,7 +35,7 @@
         'call_bypassv2_api': 'Method',
         'call_count': 0,
         'called': False,
-        'cid': '200s-humidifier',
+        'cid': '**REDACTED**',
         'clear_timer': 'Method',
         'config': dict({
           'auto_target_humidity': 40,
@@ -168,7 +168,7 @@
     ]),
     'call_count': 0,
     'called': False,
-    'cid': 'fan',
+    'cid': '**REDACTED**',
     'clear_timer': 'Method',
     'config_module': 'Method',
     'configure_mock': 'Method',
