@@ -42,10 +42,14 @@ only get small hooks:
 - `services.py`: one `async_setup_send_command(hass)` line. The
   `vesync.send_command` developer action (device, method, data) sends any
   bypass V2 command and reports the command sent, the cloud's `code` and
-  `msg`, the device's `device_code`, and `status`: the Superior 6000S status
-  dict read back after the command, `null` for any other device or when the
-  status read fails. A failed read-back is logged as a warning rather than
-  raised, so the action still answers. It exists to work out unknown commands
+  `msg` (`code` is `null` and `msg` missing when the reply isn't JSON), the
+  device's `device_code`, and `status`: the Superior 6000S status dict read
+  back after the command, `null` for any other device or when the status read
+  fails. A failed read-back never stops the action from answering. pyvesync
+  handles an offline device or a device error code itself and logs the reply
+  (offline at debug), so nothing is raised. Rate-limit, authentication, server
+  and HTTP errors are raised, caught by the handler and logged as a warning.
+  It exists to work out unknown commands
   through HA. It is registered with `async_register_admin_service`, so a
   non-admin caller gets `Unauthorized`, and its reply leaves out the cloud's
   inner `result`, which can carry account credentials.

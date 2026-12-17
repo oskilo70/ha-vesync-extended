@@ -74,11 +74,17 @@ checked.
 
 The reply holds the `method` and `data` sent, the cloud's `code` and `msg`,
 and the `device_code`, which is `null` when the cloud's `result` has no `code`
-and missing when that reply carries no `result`. `status` is the Superior
-6000S status dict read back after the command, for a Superior 6000S only:
-`null` for any other device, and `null` on a 6000S when the read-back fails,
-which is logged as a warning and the action still answers. The cloud's inner
-`result` is left out, because it can carry account credentials.
+and missing when that reply carries no `result`. `code` is `null` and `msg`
+missing when the cloud's reply isn't JSON.
+
+`status` is the Superior 6000S status dict read back after the command, for a
+Superior 6000S only: `null` for any other device, and `null` on a 6000S
+whenever the read-back fails. A failed read-back never stops the action from
+answering. An offline device or a device error code is handled by pyvesync,
+which records the reply and logs it itself (offline at debug), so nothing is
+raised. A rate-limit, authentication, server or HTTP error is raised, caught
+by the action and logged as a warning, and the action still answers. The
+cloud's inner `result` is left out, because it can carry account credentials.
 
 Registered with `supports_response=SupportsResponse.ONLY`, the action only
 answers: it returns the reply and changes nothing else about the device

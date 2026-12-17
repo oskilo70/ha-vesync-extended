@@ -19,6 +19,11 @@ def _text(name: str) -> str:
     return (repo_root() / name).read_text(encoding="utf-8")
 
 
+def _flat(name: str) -> str:
+    """A doc's text, whitespace-normalised, for phrase checks across wraps."""
+    return " ".join(_text(name).split())
+
+
 def _developer_action_section() -> str:
     """The README's Developer action section, whitespace-normalised."""
     lines = _text("README.md").splitlines()
@@ -66,6 +71,49 @@ def test_readme_developer_action_qualifies_device_code() -> None:
         "the section must say `device_code` is null when the cloud's reply has "
         f"no `code`; it says: {section}"
     )
+
+
+def test_readme_and_claude_name_the_read_back_failure_cases() -> None:
+    for name, text in (
+        ("README.md", _developer_action_section()),
+        ("CLAUDE.md", _flat("CLAUDE.md")),
+    ):
+        for case in ("offline", "device error code", "rate-limit", "server", "auth"):
+            assert case in text.lower(), (
+                f"{name} must list the read-back failure cases, including "
+                f"{case!r}; it says: {text}"
+            )
+
+
+def test_no_doc_claims_a_warning_for_an_offline_read_back() -> None:
+    for name in _DOCS:
+        text = _flat(name).lower()
+        assert "offline" in text or "logged as a warning" not in text, (
+            f"{name} says a failed read-back is logged as a warning, but an "
+            "offline device's read-back never raises: pyvesync records it and "
+            f"logs it at DEBUG, so the action answers with a null status and no "
+            f"warning. {name} says: {text}"
+        )
+
+
+def test_readme_and_claude_say_msg_can_be_missing() -> None:
+    for name, text in (
+        ("README.md", _developer_action_section()),
+        ("CLAUDE.md", _flat("CLAUDE.md")),
+    ):
+        assert "`msg` missing" in text and "isn't JSON" in text, (
+            f"{name} must say `code` is null and `msg` missing when the cloud's "
+            f"reply isn't JSON; it says: {text}"
+        )
+
+
+def test_send_command_description_qualifies_device_code() -> None:
+    for name in (_STRINGS, _TRANSLATIONS):
+        description = json.loads(_text(name))["services"]["send_command"]["description"]
+        assert "when the cloud returns one" in description, (
+            f"{name} must say device_code is there only when the cloud returns "
+            f"one; it says: {description}"
+        )
 
 
 def test_readme_developer_action_only_answers() -> None:

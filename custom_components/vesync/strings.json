@@ -213,7 +213,7 @@
   },
   "services": {
     "send_command": {
-      "description": "Developer tool. For administrators only. Sends any bypass V2 command to a VeSync device. The reply holds the command sent, the cloud's code and msg, the device's device_code, and status: the Superior 6000S status dict read back after the command, for a Superior 6000S only, null for any other device, and null on a 6000S when the read-back fails. The cloud's inner result is left out, because it can carry account credentials. Used to work out commands the integration does not support yet.",
+      "description": "Developer tool. For administrators only. Sends any bypass V2 command to a VeSync device. The reply holds the command sent, the cloud's code and msg, device_code when the cloud returns one, and status: the Superior 6000S status dict read back after the command, for a Superior 6000S only, null for any other device, and null on a 6000S when the read-back fails. The cloud's inner result is left out, because it can carry account credentials. Used to work out commands the integration does not support yet.",
       "fields": {
         "data": {
           "description": "The command's data, as an object.",
