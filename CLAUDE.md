@@ -142,7 +142,7 @@ tree with `--extend-ignore=SLF001` and needs `python3.14`, or a `python3` of
 3.14.2 or newer. The PyPI `pytest-homeassistant-custom-component` package
 stops at HA 2026.2, which is why the tests run inside core instead.
 
-Expected: **232 passed**. When the snapshot files change, check the diff only
+Expected: **234 passed**. When the snapshot files change, check the diff only
 adds or changes what you meant to.
 
 If the format check fails, run `.ha-core/.venv/bin/ruff format
