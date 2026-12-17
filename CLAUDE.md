@@ -24,7 +24,6 @@ custom_components/vesync/   the integration (what HACS installs)
   (everything else)         HA core 2026.11.2 code, plus one-line hooks
 tests/vesync/               HA core's vesync tests + test_superior6000s.py
 scripts/test.sh             runs the tests inside an HA core checkout (GitHub or the PyPI source)
-.github/workflows/          tests.yml (the same suite on GitHub), validate.yml (HACS + hassfest)
 ```
 
 ### Keep changes rebase-friendly
@@ -122,8 +121,8 @@ unit is off.
 
 ## Running tests
 
-`scripts/test.sh` is how you run the tests by hand from a checkout, and
-`.github/workflows/tests.yml` runs the same suite on GitHub.
+`scripts/test.sh` is how you run the tests by hand from a checkout; nothing in
+the repo starts a job on a runner, so it is the only way the suite runs.
 
 ```bash
 scripts/test.sh            # first run builds the environment (~10 min)
@@ -142,7 +141,7 @@ tree with `--extend-ignore=SLF001` and needs `python3.14`, or a `python3` of
 3.14.2 or newer. The PyPI `pytest-homeassistant-custom-component` package
 stops at HA 2026.2, which is why the tests run inside core instead.
 
-Expected: **234 passed**. When the snapshot files change, check the diff only
+Expected: **235 passed**. When the snapshot files change, check the diff only
 adds or changes what you meant to.
 
 If the format check fails, run `.ha-core/.venv/bin/ruff format
