@@ -210,8 +210,9 @@ async def async_set_water_shortage_drying(
 
 
 # Developer action: send any bypass V2 command to a device and return the
-# reply plus the status read right after. Used to work out commands pyvesync
-# does not know, such as starting drying on the 6000S.
+# reply. Used to work out commands pyvesync does not know, such as starting
+# drying on the 6000S. `status` is the read-back right after, and only for a
+# Superior 6000S: null for other devices, and null when that read fails.
 SERVICE_SEND_COMMAND = "send_command"
 ATTR_DEVICE_ID = "device_id"
 ATTR_METHOD = "method"
@@ -266,8 +267,13 @@ async def _async_handle_send_command(call: ServiceCall) -> ServiceResponse:
         reply["code"] = None
 
     # Read the status back so the effect of the command is visible at once.
-    await device.update()
-    reply["status"] = extract_status(device)
+    try:
+        await device.update()
+    except Exception as err:  # noqa: BLE001 - any cloud error leaves the status unknown
+        _LOGGER.warning(
+            "send_command to %s: status read-back failed: %s", device.device_name, err
+        )
+    reply["status"] = extract_status(device) if is_superior_6000s(device) else None
     coordinator.capture_extra_status()
     coordinator.async_update_listeners()
     return reply
