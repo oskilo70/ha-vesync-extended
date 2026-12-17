@@ -26,7 +26,11 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    service,
+)
 
 from .const import DOMAIN
 
@@ -256,7 +260,8 @@ async def _async_handle_send_command(call: ServiceCall) -> ServiceResponse:
         outer = response.get("result")
         if isinstance(outer, dict):
             reply["device_code"] = outer.get("code")
-            reply["result"] = outer.get("result")
+            # The inner result can carry account-level fields (accountID,
+            # token, cid); the reply must not carry credentials.
     else:
         reply["code"] = None
 
@@ -271,7 +276,8 @@ async def _async_handle_send_command(call: ServiceCall) -> ServiceResponse:
 @callback
 def async_setup_send_command(hass: HomeAssistant) -> None:
     """Register the send_command developer action."""
-    hass.services.async_register(
+    service.async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_SEND_COMMAND,
         _async_handle_send_command,

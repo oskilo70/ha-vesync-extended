@@ -1,5 +1,6 @@
 """Tests for the extra Superior 6000S entities."""
 
+import logging
 from types import SimpleNamespace
 from typing import Any
 
@@ -7,6 +8,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.components.humidifier import (
     ATTR_AVAILABLE_MODES,
@@ -36,8 +38,12 @@ from homeassistant.const import (
     STATE_OFF,
     STATE_ON,
 )
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+)
 from homeassistant.helpers import device_registry as dr
 
 from .common import mock_devices_response
@@ -458,6 +464,113 @@ async def test_send_command_unknown_device(
             blocking=True,
             return_response=True,
         )
+
+
+async def test_send_command_requires_admin(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """send_command refuses a call made by a non-admin user."""
+    await _setup(hass, config_entry, aioclient_mock)
+    # The first user created becomes the owner, and an owner is an admin.
+    await hass.auth.async_create_user("admin", group_ids=[GROUP_ID_ADMIN])
+    user = await hass.auth.async_create_user("non-admin", group_ids=[GROUP_ID_USER])
+    assert not user.is_admin
+    device = next(entry for entry in device_registry.devices if entry.name == DEVICE)
+    aioclient_mock.mock_calls.clear()
+
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN,
+            "send_command",
+            {
+                "device_id": device.id,
+                "method": "setDryingMode",
+                "data": {"dryingLevel": 1},
+            },
+            blocking=True,
+            return_response=True,
+            context=Context(user_id=user.id),
+        )
+    assert _sent(aioclient_mock) == []
+
+
+async def test_send_command_admin_allowed(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """send_command accepts a call made by an admin user."""
+    await _setup(hass, config_entry, aioclient_mock)
+    user = await hass.auth.async_create_user("admin", group_ids=[GROUP_ID_ADMIN])
+    assert user.is_admin
+    device = next(entry for entry in device_registry.devices if entry.name == DEVICE)
+    aioclient_mock.mock_calls.clear()
+
+    reply = await hass.services.async_call(
+        DOMAIN,
+        "send_command",
+        {
+            "device_id": device.id,
+            "method": "setDryingMode",
+            "data": {"dryingLevel": 1},
+        },
+        blocking=True,
+        return_response=True,
+        context=Context(user_id=user.id),
+    )
+
+    assert reply["method"] == "setDryingMode"
+    assert ("setDryingMode", {"dryingLevel": 1}) in _sent(aioclient_mock)
+
+
+async def test_send_command_reply_has_no_credentials(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_registry: dr.DeviceRegistry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The send_command reply never carries the cloud's credentials."""
+    await _setup(hass, config_entry, aioclient_mock)
+    device = next(entry for entry in device_registry.devices if entry.name == DEVICE)
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(
+        BYPASS_URL,
+        json={
+            "traceId": "1",
+            "code": 0,
+            "msg": "request success",
+            "result": {
+                "traceId": "1",
+                "code": 0,
+                "result": {"accountID": "ACC1", "token": "TOK1", "cid": "CID1"},
+            },
+        },
+    )
+    caplog.set_level(
+        logging.DEBUG, logger="homeassistant.components.vesync.superior6000s"
+    )
+
+    reply = await hass.services.async_call(
+        DOMAIN,
+        "send_command",
+        {
+            "device_id": device.id,
+            "method": "setDryingMode",
+            "data": {"dryingLevel": 1},
+        },
+        blocking=True,
+        return_response=True,
+    )
+
+    assert set(reply) == {"method", "data", "code", "msg", "device_code", "status"}
+    for secret in ("ACC1", "TOK1", "CID1"):
+        assert secret not in repr(reply)
+        assert secret not in caplog.text
 
 
 WATER_SHORTAGE_DRYING = "switch.humidifier_6000s_dry_mode_water_shortage"
