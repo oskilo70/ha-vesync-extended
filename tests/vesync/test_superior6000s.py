@@ -198,6 +198,47 @@ async def test_off_timer_rejected(
     assert hass.states.get(OFF_TIMER).state == "0"
 
 
+async def test_call_rejection_log_has_no_credentials(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A rejected command logs no credentials."""
+    await _setup(hass, config_entry, aioclient_mock)
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(
+        BYPASS_URL,
+        json={
+            "traceId": "1",
+            "code": 0,
+            "msg": "request success",
+            "result": {
+                "traceId": "1",
+                # A string code slips past pyvesync's integer error check and
+                # reaches the rejection branch in _call.
+                "code": "-1",
+                "result": {"accountID": "ACC1", "token": "TOK1", "cid": "CID1"},
+            },
+        },
+    )
+    caplog.set_level(
+        logging.DEBUG, logger="homeassistant.components.vesync.superior6000s"
+    )
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            NUMBER_DOMAIN,
+            SERVICE_SET_VALUE,
+            {ATTR_ENTITY_ID: OFF_TIMER, ATTR_VALUE: 30},
+            blocking=True,
+        )
+
+    assert "rejected by" in caplog.text
+    for secret in ("ACC1", "TOK1", "CID1"):
+        assert secret not in caplog.text
+
+
 DRYING = {
     "dryingMode": {
         "dryingLevel": 2,

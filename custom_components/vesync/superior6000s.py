@@ -101,7 +101,7 @@ async def _call(
     except TypeError, ValueError:
         return None
     if code != 0:
-        _LOGGER.debug("%s rejected by %s: %s", method, device.device_name, outer)
+        _LOGGER.debug("%s rejected by %s: code %s", method, device.device_name, code)
         return None
     inner = outer.get("result")
     return inner if isinstance(inner, dict) else {}
