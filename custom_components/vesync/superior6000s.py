@@ -267,13 +267,18 @@ async def _async_handle_send_command(call: ServiceCall) -> ServiceResponse:
         reply["code"] = None
 
     # Read the status back so the effect of the command is visible at once.
+    # pyvesync only replaces last_response when the read succeeds, so the
+    # device still holds the previous poll's reply when update() raises.
+    reply["status"] = None
     try:
         await device.update()
     except Exception as err:  # noqa: BLE001 - any cloud error leaves the status unknown
         _LOGGER.warning(
             "send_command to %s: status read-back failed: %s", device.device_name, err
         )
-    reply["status"] = extract_status(device) if is_superior_6000s(device) else None
+    else:
+        if is_superior_6000s(device):
+            reply["status"] = extract_status(device)
     coordinator.capture_extra_status()
     coordinator.async_update_listeners()
     return reply

@@ -116,6 +116,14 @@ SUPERIOR_STATUS = {
     "dryingRemain": 0,
 }
 
+# What a coordinator poll left on the device before the command ran.
+PREVIOUS_POLL = {
+    "powerSwitch": 1,
+    "filterLifePercent": 90,
+    "workMode": "autoPro",
+    "humidity": 44,
+}
+
 
 class _Reply:
     """The part of a pyvesync device send_command relies on."""
@@ -169,6 +177,35 @@ class Superior6000S(VeSyncSuperior6000S, _Reply):
 
 class Superior6000SServerError(Superior6000S):
     """A Superior 6000S whose status read-back hits a cloud error."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        # The coordinator's previous poll is still on the device: pyvesync only
+        # replaces last_response when the read succeeds.
+        self.last_response = SimpleNamespace(
+            response_data={
+                "code": 0,
+                "msg": "request success",
+                "result": {"code": 0, "result": dict(SUPERIOR_STATUS)},
+            }
+        )
+
+    async def update(self) -> None:
+        raise VeSyncServerError("server error")
+
+
+class PolledSuperior6000S(Superior6000S):
+    """A Superior 6000S the coordinator has already polled."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.last_response = SimpleNamespace(
+            response_data={
+                "code": 0,
+                "msg": "request success",
+                "result": {"code": 0, "result": dict(PREVIOUS_POLL)},
+            }
+        )
 
     async def update(self) -> None:
         raise VeSyncServerError("server error")
@@ -228,6 +265,19 @@ def test_a_failed_read_back_keeps_the_reply() -> None:
     mod = _load()
     reply, coordinator = _run(mod, Superior6000SServerError())
     assert reply["status"] is None
+    assert reply["device_code"] == 0
+    assert coordinator.extra_status_calls == 1
+    assert coordinator.listener_calls == 1
+
+
+def test_a_failed_read_back_on_a_6000s_reports_no_status() -> None:
+    """The failed read-back must not hand back the previous poll's status."""
+    mod = _load()
+    reply, coordinator = _run(mod, PolledSuperior6000S())
+    assert reply["status"] is None, (
+        "the read-back failed, so status must be null, but it is the status "
+        f"from before the command: {reply['status']}"
+    )
     assert reply["device_code"] == 0
     assert coordinator.extra_status_calls == 1
     assert coordinator.listener_calls == 1
