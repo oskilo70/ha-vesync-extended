@@ -104,17 +104,23 @@ changes onto it. They are kept small to make that easy:
 
 ## Tests
 
-Run the tests by hand from a checkout with `scripts/test.sh`; no CI runner is
-involved. It checks out Home Assistant core at the matching release, swaps in
-this integration and its tests, and runs ruff and `pytest tests/components/vesync`.
+Run the tests by hand from a checkout with `scripts/test.sh`. It checks out
+Home Assistant core at the matching release, swaps in this integration and its
+tests, and runs ruff and `pytest tests/components/vesync`.
+
 When GitHub is unreachable it builds the same tree from the Home Assistant
-source on PyPI instead. `HA_VERSION` picks the release (default 2026.11.2);
-`HA_SOURCE=pypi` forces the PyPI source.
+source on PyPI instead, which needs a `python3.14`, or a `python3` of 3.14.2 or
+newer. `HA_VERSION` picks the release (default 2026.11.2); `HA_SOURCE=pypi`
+forces the PyPI source. A fetch that fails leaves the existing `.ha-core`
+checkout in place, and `.ha-core` is git-ignored.
 
 ```bash
 scripts/test.sh            # first run builds the environment (~10 min)
 scripts/test.sh -k timer   # extra args go to pytest
 ```
+
+`.github/workflows/tests.yml` runs the same suite on GitHub's runners, where the
+clone always works.
 
 ## License
 

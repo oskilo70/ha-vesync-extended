@@ -24,7 +24,7 @@ custom_components/vesync/   the integration (what HACS installs)
   (everything else)         HA core 2026.11.2 code, plus one-line hooks
 tests/vesync/               HA core's vesync tests + test_superior6000s.py
 scripts/test.sh             runs the tests inside an HA core checkout (GitHub or the PyPI source)
-.github/workflows/          tests.yml (same as scripts/test.sh), validate.yml (HACS + hassfest)
+.github/workflows/          tests.yml (the same suite on GitHub), validate.yml (HACS + hassfest)
 ```
 
 ### Keep changes rebase-friendly
@@ -119,8 +119,8 @@ unit is off.
 
 ## Running tests
 
-`scripts/test.sh` is the one way to run the tests, by hand from a checkout,
-with no CI runner involved.
+`scripts/test.sh` is how you run the tests by hand from a checkout, and
+`.github/workflows/tests.yml` runs the same suite on GitHub.
 
 ```bash
 scripts/test.sh            # first run builds the environment (~10 min)
@@ -131,12 +131,13 @@ scripts/test.sh --snapshot-update
 On GitHub it clones HA core at `HA_VERSION` (default 2026.11.2) into
 `.ha-core/` and installs it into `.ha-core/.venv` with Python 3.14 via `uv`,
 copies this integration and tests in, builds translations, then runs ruff and
-pytest. When the clone fails, or with `HA_SOURCE=pypi`, it takes the same
-release from the PyPI sdist instead, builds `.venv` with `python3 -m venv` and
-`pip`, and skips translations because the sdist has no `script/`; that path
-lints the test tree with `--extend-ignore=SLF001`. The PyPI
-`pytest-homeassistant-custom-component` package stops at HA 2026.2, which is
-why the tests run inside core instead.
+pytest. A fetch that fails leaves the existing `.ha-core` checkout in place.
+When the clone fails, or with `HA_SOURCE=pypi`, it takes the same release from
+the PyPI sdist instead, builds `.venv` with `python3 -m venv` and `pip`, and
+skips translations because the sdist has no `script/`; that path lints the test
+tree with `--extend-ignore=SLF001` and needs `python3.14`, or a `python3` of
+3.14.2 or newer. The PyPI `pytest-homeassistant-custom-component` package
+stops at HA 2026.2, which is why the tests run inside core instead.
 
 Expected: **227 passed**. When the snapshot files change, check the diff only
 adds or changes what you meant to.
