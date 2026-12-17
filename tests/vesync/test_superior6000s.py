@@ -43,6 +43,7 @@ from homeassistant.exceptions import (
     HomeAssistantError,
     ServiceValidationError,
     Unauthorized,
+    UnknownUser,
 )
 from homeassistant.helpers import device_registry as dr
 
@@ -534,6 +535,33 @@ async def test_send_command_requires_admin(
             blocking=True,
             return_response=True,
             context=Context(user_id=user.id),
+        )
+    assert _sent(aioclient_mock) == []
+
+
+async def test_send_command_unknown_user(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """send_command refuses a user id that no longer exists."""
+    await _setup(hass, config_entry, aioclient_mock)
+    device = next(entry for entry in device_registry.devices if entry.name == DEVICE)
+    aioclient_mock.mock_calls.clear()
+
+    with pytest.raises(UnknownUser):
+        await hass.services.async_call(
+            DOMAIN,
+            "send_command",
+            {
+                "device_id": device.id,
+                "method": "setDryingMode",
+                "data": {"dryingLevel": 1},
+            },
+            blocking=True,
+            return_response=True,
+            context=Context(user_id="no-such-user"),
         )
     assert _sent(aioclient_mock) == []
 
