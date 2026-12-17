@@ -154,6 +154,23 @@ scripts/test.sh            # first run builds the environment (~10 min)
 scripts/test.sh -k timer   # extra args go to pytest
 ```
 
+The repo also has its own root-level tests, which run without a Home
+Assistant checkout. `tests/test_readme.py` checks that the docs describe the
+`vesync.send_command` reply the way `superior6000s.py` builds it, and
+`tests/test_send_command.py` covers the status read-back. Both import
+`fakes.repo_root` from the Common_tools test-kit and run with plain
+`pytest tests/` from the repo root.
+
+The test-kit has to be on the path. The precheck puts it on `PYTHONPATH`
+itself, and `tests/conftest.py` looks in `$TEST_KIT`, then a `Common_tools`
+clone beside this repo, then `/opt/tools/test-kit`. With the kit reachable,
+by setting `TEST_KIT` or keeping a `Common_tools` clone beside the repo, a
+single test runs by hand from the repo root:
+
+```bash
+pytest -q tests/test_readme.py
+```
+
 ## License
 
 Apache 2.0, as with Home Assistant core, which this is derived from.
